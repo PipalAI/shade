@@ -1,0 +1,64 @@
+@font-face {
+  font-family:"JetBrains Mono";
+  src:url("./fonts/jetbrains/variable.woff2") format("woff2");
+  font-weight:100 800;
+  font-display:swap;
+}
+
+@font-face {
+  font-family:"Fira Code";
+  src:url("./fonts/fira/variable.woff2") format("woff2");
+  font-weight:300 700;
+  font-display:swap;
+}
+
+:root[data-shade-font="jetbrains"] { --pipal-font:"JetBrains Mono", monospace; }
+:root[data-shade-font="fira"] { --pipal-font:"Fira Code", monospace; }
+:root:is([data-shade-font="jetbrains"], [data-shade-font="fira"]) { --pipal-font-mono:var(--pipal-font); }
+:root[data-shade-size="compact"] { font-size:87.5%; }
+
+:root[data-shade-accent] {
+  --shade-accent-ink: light-dark(
+    oklch(from var(--pipal-accent) min(l, .42) c h),
+    oklch(from var(--pipal-accent) max(l, .78) c h)
+  );
+}
+html:root[data-shade-accent="red"] { --palette-accent:var(--palette-red); --palette-on:var(--shade-on-red); }
+html:root[data-shade-accent="orange"] { --palette-accent:var(--palette-orange); --palette-on:var(--shade-on-orange); }
+html:root[data-shade-accent="yellow"] { --palette-accent:var(--palette-yellow); --palette-on:var(--shade-on-yellow); }
+html:root[data-shade-accent="green"] { --palette-accent:var(--palette-green); --palette-on:var(--shade-on-green); }
+html:root[data-shade-accent="cyan"] { --palette-accent:var(--palette-cyan); --palette-on:var(--shade-on-cyan); }
+html:root[data-shade-accent="blue"] { --palette-accent:var(--palette-blue); --palette-on:var(--shade-on-blue); }
+html:root[data-shade-accent="magenta"] { --palette-accent:var(--palette-magenta); --palette-on:var(--shade-on-magenta); }
+
+:root[data-shade-font] [data-pipal-region="composer"] { box-shadow:none; background:var(--surface); }
+:root[data-shade-font] [data-pipal-region="composer"]:has(textarea:focus) {
+  outline:2px solid var(--pipal-accent); outline-offset:-1px;
+}
+:root[data-shade-font] :is(.workspace-dialog, [popover]) { box-shadow:none; }
+/* The host's new-chat grid reserves almost half its free height below the composer.
+   Let the taller Shade panel use that space on short screens. */
+@media (min-height:600px) {
+  .work.new-conversation:has(.shade-home) {
+    grid-template-rows:auto minmax(0,1fr) auto clamp(0px,100dvh - 40rem,22dvh);
+  }
+}
+:root[data-shade-accent] .markdown {
+  h1 { --heading-color:var(--palette-red); }
+  h2 { --heading-color:var(--palette-green); }
+  h3 { --heading-color:var(--palette-gold); }
+  h4 { --heading-color:var(--palette-blue); }
+  :is(h5,h6) { --heading-color:var(--palette-magenta); }
+  :is(h1,h2,h3,h4,h5,h6) {
+    color:light-dark(
+      oklch(from var(--heading-color) min(l, .42) c h),
+      oklch(from var(--heading-color) max(l, .78) c h)
+    );
+  }
+}
+@media (max-width:760px) {
+  .work.new-conversation:has(.shade-home) {
+    grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  :root[data-shade-font] :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { font-size:max(1rem,16px); }
+}

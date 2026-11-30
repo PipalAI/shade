@@ -1,0 +1,275 @@
+<script lang="ts">
+  import { appearance, palettesFor } from '../../lib/appearance';
+  import { apiPath } from '../../lib/api';
+  import type { UiContext } from '../../lib/ui-extensions';
+  import { fonts, preferences, shadePalette } from './appearance/preferences';
+
+  let { context }: { context: UiContext } = $props();
+  // Braille blanks keep every column the same width, even in a fallback font.
+  const peepal = `        ⣀⣤⣄⣾⣿⣷⣶⣶⣦⡀⣀⡀
+     ⣀⣴⣿⣿⣿⢿⣿⣽⣷⣯⣿⣿⣿⢿⣿⣖
+  ⢠⣴⣻⡛⠻⢻⣧⡀⠁⣻⣿⣿⣻⣿⣿⣿⣿⡽⢿⣿⣾⣷
+  ⣘⠿⣿⣿⣤⣬⣿⣷⣿⣿⣯⣿⣿⣿⣿⣟⣿⣿⣿⣾⣿⣿⣗
+ ⣻⣿⣵⣭⣿⣿⣿⣿⡏⢉⠽⢿⠿⠿⣿⣿⣿⣿⣿⣿⢿⠿⢿⣷⣶⡀
+⠈⣿⡿⣿⣄⣝⣾⣿⣿⢻⣆⠻⣷ ⢠⡿⠿⣻⡿⠟⢉⣵⠏⠼⣷⡅
+ ⠸⠁ ⠈⠉⠻⣷⣧⣀⡹⣷⣿⣦⣿⠇⣠⣿⡷⠾⠛⠁  ⠋
+        ⠉⠛⠻⢿⣿⣿⣷⣿⠟⠁
+            ⠹⣿⣿⠁
+            ⢀⣿⡇
+           ⣀⣸⣿⣷⣄⡀
+       ⠐⠉⠩⠭⠿⠟⠛⠛⠛⠛⠷⠶⠄`.replaceAll(' ', '\u2800');
+  const palettes = { light: palettesFor('light'), dark: palettesFor('dark') };
+  let paletteId = $derived($appearance.scheme === 'dark' ? $appearance.darkTheme : $appearance.lightTheme);
+  let theme = $derived(palettes[$appearance.scheme].find(item => item.id === paletteId)?.name ?? paletteId);
+  let accent = $derived($shadePalette ? $preferences.accent : 'theme');
+  let accentHex = $state('');
+  $effect(() => {
+    // Both stores apply their CSS variables before Svelte flushes this effect.
+    void $appearance;
+    void $preferences.accent;
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--pipal-accent').trim();
+    accentHex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : '';
+  });
+  let level = $derived(context.thinkingLevel);
+  let thinking = $derived(level === 'xhigh' ? 'extra high' : (level || 'auto').toLowerCase());
+  let slash = $derived(context.model.indexOf('/'));
+  let host = $state<readonly string[] | string>('Loading…');
+
+  const interfaceFeatures = new Map([
+    ['prompt-starters', 'Prompt starters'],
+    ['shade', 'Shade themes and notes']
+  ]);
+  const serverFeatures = new Map([
+    ['pipal.delegate', 'Delegate to specialists'],
+    ['pipal.system-diagnostics', 'Inspect system health'],
+    ['codemode', 'Combine tool calls in Code Mode'],
+    ['pipal.web-artifacts', 'Publish web previews'],
+    ['pipal.web-search', 'Search the web'],
+    ['shade', 'Store notes'],
+    ['pipal.coding', 'Edit files in the Docker project'],
+    ['pipal.bash', 'Run Bash in the Docker project'],
+    ['pipal.project-read', 'Read and search project files'],
+    ['pipal.workspace', 'Browse workspace files']
+  ]);
+
+  function featureLabel(id: string, labels: ReadonlyMap<string, string>) {
+    const words = id.replace(/[._/-]+/g, ' ').trim() || id;
+    return labels.get(id) ?? words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
+  let shown = $derived($preferences.home === 'on');
+  $effect(() => {
+    if (!shown) return;
+    const controller = new AbortController();
+    async function loadHost() {
+      try {
+        const response = await fetch(apiPath('extensions'), { signal: controller.signal });
+        const data = await response.json();
+        if (response.status === 404 && data?.error === 'Unknown endpoint.') {
+          host = 'This server version doesn’t list extensions';
+        } else if (response.ok && Array.isArray(data) && data.every(name => typeof name === 'string')) {
+          host = data;
+        } else {
+          host = 'Couldn’t load list';
+        }
+      } catch {
+        if (!controller.signal.aborted) host = 'Couldn’t load list';
+      }
+    }
+    void loadHost();
+    return () => controller.abort();
+  });
+</script>
+
+{#snippet inventory(names: readonly string[] | string, labels: ReadonlyMap<string, string>)}
+  {#if typeof names === 'string'}
+    <span class="muted">{names}</span>
+  {:else if names.length}
+    <ul class="names">
+      {#each names as name (name)}<li title={name}>{featureLabel(name, labels)}</li>{/each}
+    </ul>
+  {:else}
+    <span class="muted">None</span>
+  {/if}
+{/snippet}
+
+{#snippet key(label: string)}
+  <dt><span class="branch" aria-hidden="true"></span>{label}</dt>
+{/snippet}
+
+{#if shown}
+  <section class="shade-home" aria-label="New chat">
+    <div class="readout">
+      <pre class="peepal" aria-hidden="true">{peepal}</pre>
+      <section class="frame runtime">
+        <h2>runtime</h2>
+        <dl>
+          <div class="row">{@render key('profile')}<dd>{context.profile}</dd></div>
+          {#if slash > 0}
+            <div class="row">{@render key('provider')}<dd>{context.model.slice(0, slash)}</dd></div>
+          {/if}
+          <div class="row">
+            {@render key('model')}
+            <dd>{context.model.slice(slash + 1)} <span class="muted" class:auto-thinking={!level} title="Thinking level">· {thinking}</span></dd>
+          </div>
+        </dl>
+      </section>
+      <section class="frame workspace">
+        <h2>workspace</h2>
+        <dl>
+          <div class="row">
+            {@render key('theme')}
+            <dd>
+              {theme} <span class="muted">· {$appearance.scheme}</span>
+              {#if $shadePalette}
+                <span class="palette" aria-hidden="true">{#each ['fg', 'cyan', 'magenta', 'blue', 'yellow', 'green', 'red', 'accent'] as color}<i style:background={'var(--palette-' + color + ')'}></i>{/each}</span>
+              {/if}
+            </dd>
+          </div>
+          <div class="row">
+            {@render key('accent')}
+            <dd>
+              <i class="swatch" aria-hidden="true"></i>{accent === 'theme' ? 'Theme default' : accent}
+              {#if accentHex}<span class="muted">{accentHex}</span>{/if}
+            </dd>
+          </div>
+          <div class="row">{@render key('font')}<dd>{fonts[$preferences.font]}</dd></div>
+          <div class="row">{@render key('layout')}<dd>{$preferences.size} <span class="muted">· {$appearance.corners}</span></dd></div>
+          <div class="row">
+            {@render key('features')}
+            <dd>
+              <details>
+                <summary aria-label="Enabled features">
+                  {context.uiExtensions?.length ?? '—'} interface <span class="muted">·</span>
+                  {typeof host === 'string' ? host : host.length + ' server'}
+                </summary>
+                <div class="inventory">
+                  <h3>Chat interface</h3>
+                  {@render inventory(context.uiExtensions ?? 'Couldn’t load list', interfaceFeatures)}
+                  <h3>Pipal server</h3>
+                  {@render inventory(host, serverFeatures)}
+                  {#if Array.isArray(host) && host.length}
+                    <p>Tool access depends on the chat profile.</p>
+                  {/if}
+                </div>
+              </details>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+    <h1><span class="caret" aria-hidden="true">❯</span> What are we working on?<span class="cursor" aria-hidden="true"></span></h1>
+  </section>
+{/if}
+
+<style>
+  :global(.welcome:has(.shade-home) > .welcome-title) { display:none; }
+
+  .shade-home {
+    --ink:var(--shade-accent-ink,var(--pipal-accent));
+    container-type:inline-size;
+    min-width:0;
+    padding-block:.5rem;
+    color:var(--pipal-foreground);
+    font-family:var(--pipal-font-mono,monospace);
+  }
+  .readout {
+    position:relative;
+    display:grid;
+    gap:1.15em;
+    width:min(48ch,100%);
+    margin-inline:auto;
+    font-size:.8125rem;
+    line-height:1.45;
+  }
+  .peepal {
+    position:absolute;
+    inset-inline-end:calc(100% + 1.5rem);
+    top:50%;
+    transform:translateY(-50%);
+    margin:0;
+    padding:0;
+    border:0;
+    background:transparent;
+    overflow:visible;
+    white-space:pre;
+    direction:ltr;
+    user-select:none;
+    font:normal clamp(.48rem,calc(3cqi - .87rem),.58rem)/1 monospace;
+    color:var(--ink);
+  }
+  .frame { min-width:0; }
+  .runtime { --tone:var(--palette-green,var(--ink)); }
+  .workspace { --tone:var(--palette-blue,var(--ink)); }
+  h2 {
+    display:flex;
+    align-items:center;
+    gap:1ch;
+    margin:0 0 .25em;
+    color:var(--muted);
+    font:inherit;
+    line-height:1;
+  }
+  h2::before, h2::after, .frame::after {
+    content:"";
+    height:.45em;
+    border-color:var(--line);
+    border-style:solid;
+  }
+  h2::before, h2::after { flex:1; align-self:end; }
+  h2::before { border-width:1px 0 0 1px; }
+  h2::after { border-width:1px 1px 0 0; }
+  .frame::after { display:block; margin-top:.25em; border-width:0 1px 1px; }
+  dl, dd { margin:0; }
+  .row { display:grid; grid-template-columns:13ch minmax(0,1fr); }
+  dt {
+    white-space:nowrap;
+    font-weight:600;
+    color:light-dark(oklch(from var(--tone) min(l, .45) c h), oklch(from var(--tone) max(l, .75) c h));
+  }
+  .branch { white-space:pre; font-weight:400; }
+  .branch::before { content:"│ ├ "; }
+  /* Pipal adds the thinking picker only for models with selectable reasoning levels. */
+  :global(.work:not(:has([data-field="thinking"]))) .auto-thinking { display:none; }
+  .row:last-child .branch::before { content:"└ └ "; }
+  dd { min-width:0; overflow-wrap:anywhere; }
+  .muted, .inventory p { color:var(--muted); }
+  .palette { display:inline-flex; gap:.15em; margin-inline-start:.4ch; vertical-align:middle; }
+  .palette i, .swatch { display:inline-block; width:.64em; height:.64em; border-radius:50%; }
+  .swatch { margin-inline-end:.55ch; background:var(--pipal-accent); }
+  details { margin:0; padding:0; border:0; background:transparent; font:inherit; }
+  summary { cursor:pointer; width:fit-content; max-width:100%; }
+  summary::marker { color:var(--muted); font-size:.85em; }
+  summary:hover { text-decoration:underline; text-underline-offset:.2em; }
+  summary:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .inventory { padding-block:.35em; }
+  .inventory h3 { margin:.4em 0 .15em; font:inherit; font-weight:600; }
+  .inventory p { margin:.65em 0 0; }
+  .names { display:flex; flex-wrap:wrap; gap:0 .6em; margin:0; padding:0; list-style:none; }
+  .names li { max-width:100%; }
+  .names li:not(:last-child)::after { content:","; color:var(--muted); }
+  h1 {
+    margin:clamp(1rem,3vh,1.8rem) 0 0;
+    text-align:center;
+    font-size:clamp(1rem,3.5cqi,1.4rem);
+    line-height:1.3;
+    letter-spacing:-.03em;
+    text-wrap:balance;
+  }
+  .caret { color:var(--ink); }
+  .cursor {
+    display:inline-block;
+    width:.54em;
+    height:1em;
+    margin-inline-start:.23ch;
+    vertical-align:-.12em;
+    background:currentColor;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .cursor { animation:blink 1.15s step-end 3; }
+    @keyframes blink { 50% { opacity:0; } }
+  }
+  @container (max-width:45rem) {
+    .peepal { display:none; }
+  }
+</style>

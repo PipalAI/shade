@@ -1,0 +1,17 @@
+{
+  "name": "@pipalai/shade",
+  "version": "0.1.0",
+  "description": "A darker side of Pipal. Omarchy-inspired themes, local fonts and Markdown notes.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=26.13.1 <27"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "svelte": "5.59.2"
+  }
+}
