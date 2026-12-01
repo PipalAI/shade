@@ -6,28 +6,28 @@ That’s where Shade gets its retro look. Each new chat opens with a system read
 
 ## In the workspace
 
-New chats show a fastfetch-style summary of the current runtime and workspace. Expand the **features** row to see what the chat interface provides and what is enabled across the Pipal server. The selected profile determines which tools the chat can use. Hover over a feature to see its extension ID.
+New chats show a fastfetch-style summary of the current runtime and workspace. Expand the **features** row to see what the chat interface provides and refresh the list of extensions currently available on the Pipal server. Tool access depends on the selected profile and workspace. Hover over a feature to see its extension ID.
 
 Open **Appearance** to pick light and dark palettes, follow the system scheme, change font and accent, or hide the workspace summary. The defaults are Kanagawa for dark mode and Catppuccin Latte for light mode. Pipal keeps your saved palette for each mode while it is available. Shade bundles JetBrains Mono (the default) and Fira Code. Select **System** to use Pipal’s standard interface font.
 
-Click the **Notes** icon immediately to the left of **Appearance** in the header, or run `/new-note`. The first nonempty Markdown line supplies the title. Notes autosave, support pinning, preview and interactive checklists, and can be copied or inserted into a draft. Select text in a conversation and choose **Save note** to keep the selection with a link to its message. Use **⌘K** or **Ctrl+K** to find a note by title or switch themes. Search inside Notes to match body text as well.
+Click the **Notes** icon immediately to the left of **Appearance** in the header, or run `/new-note`. The first nonempty Markdown line supplies the title. Notes autosave, support pinning, preview and interactive checklists, and can be copied or inserted into a draft. Select text in a conversation, including tool output, and choose **Save note**. A selection containing chat messages links to the first one. Tool output selected on its own links to the conversation. Use **⌘K** or **Ctrl+K** to find a note by title or switch themes. Search inside Notes to match body text as well.
 
 ## Install
 
 Pipal installs `@pipalai/shade` from Git.
 
-Use Node 26.13.1 or newer in the 26.x series, Pipal’s pnpm installation, and sibling checkouts named `pipal` and `pipal-shade`. This revision targets Pipal commit `09b94dd`.
+Use Node 26.13.1 or newer in the 26.x series and Pipal’s pnpm installation. The tested Pipal Core revision is `2ce2773`.
 
-From the Pipal root, inspect the Shade revision and enable it.
+From the Pipal root, inspect the Shade revision and enable it. The commands below assume sibling checkouts named `pipal` and `shade`.
 
 ```sh
-shade_commit=$(git -C ../pipal-shade rev-parse HEAD)
-git -C ../pipal-shade show --stat "$shade_commit"
-pnpm ui-extension enable shade ../pipal-shade "$shade_commit"
+shade_commit=$(git -C ../shade rev-parse HEAD)
+git -C ../shade show --stat "$shade_commit"
+pnpm ui-extension enable shade ../shade "$shade_commit"
 pnpm build
 ```
 
-For notes, append `"shade"` to the existing `[extensions].enabled` array in `config.toml`. If the array is implicit, make the defaults for your deployment explicit first. Pipal’s `config.example.toml` lists the local defaults. Add the following entry under `[extensions.modules]`, substituting the full Shade commit printed by `git -C ../pipal-shade rev-parse HEAD`.
+For notes, append `"shade"` to the existing `[extensions].enabled` array in `config.toml`. If the array is implicit, make the defaults for your deployment explicit first. Pipal’s `config.example.toml` lists the local defaults. Add the following entry under `[extensions.modules]`, substituting the full Shade commit printed by `git -C ../shade rev-parse HEAD`.
 
 ```toml
 [extensions.modules]
@@ -42,11 +42,11 @@ Each Pipal instance stores its notebook under `<storage.data_dir>/extensions/sha
 
 Include the extension data directory in your stopped-server backup. To update or roll back, enable the desired Shade commit, point the host module at that snapshot, rebuild and restart.
 
-To turn Shade off for one browser, uncheck **shade** under **Settings → Browser extensions** and select **Reload to apply**. The host module stays enabled and keeps serving the notebook to other clients.
+To turn Shade off for this workspace in the current browser, uncheck **shade** under **Settings → Extensions** and select **Reload to apply**. The host module stays enabled and keeps serving the notebook to other clients.
 
 To uninstall, run `pnpm ui-extension disable shade`, remove the Shade entries from the server configuration, rebuild and restart. The notebook stays in the extension data directory.
 
-Run `npm test` from this repository to check note storage, the notes API, and Markdown capture and preview. For editor diagnostics, run `pnpm install` in both Shade and the sibling Pipal checkout at `../pipal`. Shade provides its local Svelte 5 compiler for editors and resolves Pipal’s host API from the sibling checkout. The Svelte components build inside Pipal through its UI extension loader.
+Run `npm test` from this repository to check note storage, the notes API, and Markdown capture and preview without browser dependencies. Run `npm run test:browser` to exercise Notes in Chromium using `@playwright/test` from `../pipal`. Install Chromium once with `pnpm exec playwright install chromium --only-shell` from the Pipal root. For editor diagnostics, run `pnpm install` in both Shade and the sibling Pipal checkout at `../pipal`. Shade provides its local Svelte 5 compiler for editors and resolves Pipal’s host API from the sibling checkout. The Svelte components build inside Pipal through its UI extension loader.
 
 ## Credits
 

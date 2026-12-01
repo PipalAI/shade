@@ -34,6 +34,7 @@
   let thinking = $derived(level === 'xhigh' ? 'extra high' : (level || 'auto').toLowerCase());
   let slash = $derived(context.model.indexOf('/'));
   let host = $state<readonly string[] | string>('Loading…');
+  let hostRequest: AbortController | undefined;
 
   const interfaceFeatures = new Map([
     ['prompt-starters', 'Prompt starters'],
@@ -44,10 +45,11 @@
     ['pipal.system-diagnostics', 'Inspect system health'],
     ['codemode', 'Combine tool calls in Code Mode'],
     ['pipal.web-artifacts', 'Publish web previews'],
-    ['pipal.web-search', 'Search the web'],
+    ['pipal.web-search', 'Search the web via the model provider'],
+    ['pipal.public-web', 'Read public URLs and search the web'],
     ['shade', 'Store notes'],
-    ['pipal.coding', 'Edit files in the Docker project'],
-    ['pipal.bash', 'Run Bash in the Docker project'],
+    ['pipal.coding', 'Edit and publish project files'],
+    ['pipal.bash', 'Run Bash commands'],
     ['pipal.project-read', 'Read and search project files'],
     ['pipal.workspace', 'Browse workspace files']
   ]);
@@ -57,27 +59,36 @@
     return labels.get(id) ?? words.charAt(0).toUpperCase() + words.slice(1);
   }
 
+  async function loadHost() {
+    hostRequest?.abort();
+    const controller = new AbortController();
+    hostRequest = controller;
+    const { signal } = controller;
+    try {
+      const response = await fetch(apiPath('extensions'), { signal });
+      const data = await response.json();
+      if (signal.aborted) return;
+
+      if (response.status === 404 && data?.error === 'Unknown endpoint.') {
+        host = 'This server version doesn’t list extensions';
+      } else if (response.ok && Array.isArray(data) && data.every(name => typeof name === 'string')) {
+        host = data;
+      } else {
+        host = 'Couldn’t load list';
+      }
+    } catch {
+      if (!signal.aborted) host = 'Couldn’t load list';
+    }
+  }
+
   let shown = $derived($preferences.home === 'on');
   $effect(() => {
     if (!shown) return;
-    const controller = new AbortController();
-    async function loadHost() {
-      try {
-        const response = await fetch(apiPath('extensions'), { signal: controller.signal });
-        const data = await response.json();
-        if (response.status === 404 && data?.error === 'Unknown endpoint.') {
-          host = 'This server version doesn’t list extensions';
-        } else if (response.ok && Array.isArray(data) && data.every(name => typeof name === 'string')) {
-          host = data;
-        } else {
-          host = 'Couldn’t load list';
-        }
-      } catch {
-        if (!controller.signal.aborted) host = 'Couldn’t load list';
-      }
-    }
     void loadHost();
-    return () => controller.abort();
+    return () => {
+      hostRequest?.abort();
+      hostRequest = undefined;
+    };
   });
 </script>
 
@@ -138,7 +149,9 @@
           <div class="row">
             {@render key('features')}
             <dd>
-              <details>
+              <details ontoggle={event => {
+                if (event.currentTarget.open && hostRequest) void loadHost();
+              }}>
                 <summary aria-label="Enabled features">
                   {context.uiExtensions?.length ?? '—'} interface <span class="muted">·</span>
                   {typeof host === 'string' ? host : host.length + ' server'}
@@ -149,7 +162,7 @@
                   <h3>Pipal server</h3>
                   {@render inventory(host, serverFeatures)}
                   {#if Array.isArray(host) && host.length}
-                    <p>Tool access depends on the chat profile.</p>
+                    <p>Tool access depends on the chat profile and workspace.</p>
                   {/if}
                 </div>
               </details>
