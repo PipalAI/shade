@@ -51,9 +51,10 @@
     display:flex;
     align-items:center;
     justify-content:space-between;
-    padding:.65rem .75rem;
-    font-size:.8rem;
-    font-weight:650;
+    min-height:var(--shade-control,30px);
+    padding:.6rem .75rem;
+    font-size:var(--shade-ui,.8125rem);
+    font-weight:600;
     cursor:pointer;
     list-style:none;
   }
@@ -78,7 +79,7 @@
     align-items:center;
     gap:.6rem;
     color:var(--muted);
-    font-size:.75rem;
+    font-size:var(--shade-meta,.75rem);
   }
   .select-wrap { position:relative; min-width:0; display:grid; }
   .select-wrap::after { position:absolute; inset-inline-end:.75rem; top:50%; translate:0 -70%; }
@@ -86,17 +87,17 @@
     appearance:none;
     width:100%;
     min-width:0;
-    min-height:2.15rem;
+    min-height:var(--shade-control,30px);
     padding:.35rem 1.85rem .35rem .65rem;
     border:1px solid var(--control-border);
     border-radius:var(--radius-sm);
     background:var(--pipal-background);
     color:var(--pipal-foreground);
     font:inherit;
-    font-size:.8rem;
+    font-size:var(--shade-ui,.8125rem);
     cursor:pointer;
   }
-  select:hover:not(:disabled) { border-color:var(--pipal-accent); }
+  select:hover:not(:disabled) { background:var(--shade-hover,var(--tint)); }
   select:focus-visible, summary:focus-visible {
     outline:2px solid var(--shade-accent-ink,var(--pipal-accent));
     outline-offset:-2px;
@@ -126,7 +127,7 @@
         border-radius:var(--radius);
         background:var(--surface);
         color:var(--pipal-foreground);
-        font:.8rem/1.4 var(--pipal-font);
+        font:var(--shade-ui,.8125rem)/1.4 var(--pipal-font);
       }
       option {
         display:flex;
@@ -137,7 +138,7 @@
       }
       option:checked { color:var(--shade-accent-ink,var(--pipal-accent)); }
       option::checkmark { order:1; margin-inline-start:auto; }
-      option:hover, option:focus-visible { background:var(--tint); color:var(--pipal-foreground); }
+      option:hover, option:focus-visible { background:var(--shade-hover,var(--tint)); color:var(--pipal-foreground); }
     }
   }
   @media (pointer:coarse) { summary, select, .home { min-height:44px; } }

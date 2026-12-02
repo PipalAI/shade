@@ -192,8 +192,8 @@
     gap:1.15em;
     width:min(48ch,100%);
     margin-inline:auto;
-    font-size:.8125rem;
-    line-height:1.45;
+    font-size:var(--shade-ui,.8125rem);
+    line-height:1.6;
   }
   .peepal {
     position:absolute;
@@ -237,7 +237,7 @@
   .row { display:grid; grid-template-columns:13ch minmax(0,1fr); }
   dt {
     white-space:nowrap;
-    font-weight:600;
+    font-weight:500;
     color:light-dark(oklch(from var(--tone) min(l, .45) c h), oklch(from var(--tone) max(l, .75) c h));
   }
   .branch { white-space:pre; font-weight:400; }
@@ -246,7 +246,7 @@
   :global(.work:not(:has([data-field="thinking"]))) .auto-thinking { display:none; }
   .row:last-child .branch::before { content:"└ └ "; }
   dd { min-width:0; overflow-wrap:anywhere; }
-  .muted, .inventory p { color:var(--muted); }
+  .muted, .inventory p { color:var(--shade-subtle,var(--muted)); }
   .palette { display:inline-flex; gap:.15em; margin-inline-start:.4ch; vertical-align:middle; }
   .palette i, .swatch { display:inline-block; width:.64em; height:.64em; border-radius:50%; }
   .swatch { margin-inline-end:.55ch; background:var(--pipal-accent); }
@@ -264,9 +264,10 @@
   h1 {
     margin:clamp(1rem,3vh,1.8rem) 0 0;
     text-align:center;
-    font-size:clamp(1rem,3.5cqi,1.4rem);
-    line-height:1.3;
-    letter-spacing:-.03em;
+    font-size:clamp(1rem,3cqi,1.25rem);
+    font-weight:600;
+    line-height:1.4;
+    letter-spacing:0;
     text-wrap:balance;
   }
   .caret { color:var(--ink); }

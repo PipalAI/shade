@@ -10,6 +10,8 @@ New chats show a fastfetch-style summary of the current runtime and workspace. E
 
 Open **Appearance** to pick light and dark palettes, follow the system scheme, change font and accent, or hide the workspace summary. The defaults are Kanagawa for dark mode and Catppuccin Latte for light mode. Pipal keeps your saved palette for each mode while it is available. Shade bundles JetBrains Mono (the default) and Fira Code. Select **System** to use Pipal’s standard interface font.
 
+Comfortable uses a 14px reading scale with 13px code and controls at the browser’s default text size. Compact reduces text sizes without shrinking the layout or touch targets. Both use consistent spacing across conversations, Notes, and Appearance, with subtle palette-derived surfaces and borders. Mobile text fields remain at least 16px.
+
 Click the **Notes** icon immediately to the left of **Appearance** in the header, or run `/new-note`. The first nonempty Markdown line supplies the title. Notes autosave, support pinning, preview and interactive checklists, and can be copied or inserted into a draft. Select text in a conversation, including tool output, and choose **Save note**. A selection containing chat messages links to the first one. Tool output selected on its own links to the conversation. Use **⌘K** or **Ctrl+K** to find a note by title or switch themes. Search inside Notes to match body text as well.
 
 ## Install
