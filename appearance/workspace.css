@@ -153,11 +153,13 @@ html:root[data-shade-accent="magenta"] { --palette-accent:var(--palette-magenta)
   :root[data-shade-font] :is(.sidebar-new,.sidebar-routines,.chat-search input,.sidebar-foot button,#workspace-navigation > nav a) { min-height:44px; }
   :root[data-shade-font] .transcript :is(.actions button,.code-bar button) { min-height:44px; min-width:44px; }
 }
-/* The host's new-chat grid reserves almost half its free height below the composer.
-   Let the taller Shade panel use that space on short screens. */
-@media (min-height:600px) {
+.work.new-conversation:has(.shade-home) .transcript { scrollbar-gutter:stable both-edges; }
+/* Share the free space above and below the welcome and composer. */
+@media (width > 760px) {
   .work.new-conversation:has(.shade-home) {
-    grid-template-rows:auto minmax(0,1fr) auto clamp(0px,100dvh - 40rem,22dvh);
+    grid-template-rows:auto minmax(0,1fr) minmax(0,max-content) auto minmax(0,1fr);
+    > .thread-area { grid-row:3; }
+    > .dock { grid-row:4; }
   }
 }
 :root[data-shade-accent] .markdown {

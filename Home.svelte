@@ -5,19 +5,34 @@
   import { fonts, preferences, shadePalette } from './appearance/preferences';
 
   let { context }: { context: UiContext } = $props();
-  // Braille blanks keep every column the same width, even in a fallback font.
-  const peepal = `        ⣀⣤⣄⣾⣿⣷⣶⣶⣦⡀⣀⡀
-     ⣀⣴⣿⣿⣿⢿⣿⣽⣷⣯⣿⣿⣿⢿⣿⣖
-  ⢠⣴⣻⡛⠻⢻⣧⡀⠁⣻⣿⣿⣻⣿⣿⣿⣿⡽⢿⣿⣾⣷
-  ⣘⠿⣿⣿⣤⣬⣿⣷⣿⣿⣯⣿⣿⣿⣿⣟⣿⣿⣿⣾⣿⣿⣗
- ⣻⣿⣵⣭⣿⣿⣿⣿⡏⢉⠽⢿⠿⠿⣿⣿⣿⣿⣿⣿⢿⠿⢿⣷⣶⡀
-⠈⣿⡿⣿⣄⣝⣾⣿⣿⢻⣆⠻⣷ ⢠⡿⠿⣻⡿⠟⢉⣵⠏⠼⣷⡅
- ⠸⠁ ⠈⠉⠻⣷⣧⣀⡹⣷⣿⣦⣿⠇⣠⣿⡷⠾⠛⠁  ⠋
-        ⠉⠛⠻⢿⣿⣿⣷⣿⠟⠁
-            ⠹⣿⣿⠁
-            ⢀⣿⡇
-           ⣀⣸⣿⣷⣄⡀
-       ⠐⠉⠩⠭⠿⠟⠛⠛⠛⠛⠷⠶⠄`.replaceAll(' ', '\u2800');
+  // Braille blanks keep the two layers aligned in the fallback font.
+  // The three leaves follow the Pipal website's peepal illustration.
+  const treeWood = `             ⢀⡇
+             ⢠⢳
+            ⣴⣿⢸⣧⡀
+           ⣼⢧⡃⢋⡼⣧
+           ⢿⣦⡃⣋⣴⣿
+           ⠈⠛⢳⡟⠟⠁⡴
+          ⢀  ⢸⣇⣠⡞⠁
+          ⢹⡆ ⢸⡟⠉
+           ⠳⣦⣼⡇
+             ⢹⡇
+             ⢸⡇
+            ⢀⣸⣧⡀
+        ⢀⣠⣴⣾⠛⣻⡟⣿⠿⢶⣄⡀
+  ⠐⠒⣤⣠⣤⡶⡿⠉⢠⠇ ⣿⠁⣿  ⠹⡿⢦⣤⣤⣤⣀⣤⠤
+⣀⣠⡶⠟⠛⠉ ⣰⠃⡠⡼⢀⠎⣿ ⣿   ⢳⠤⣈⠛⢭⡉⠙⠛⠶
+⠉⠉ ⢀⣠⡴⡞⠁⠘⣰⠃ ⢀⡟ ⢻⢦  ⠈⣧⠈⠁ ⠉⠓⠂
+  ⢰⠋⠥⠞⠁⣠⠞⡇  ⣸⢧ ⠘⡇⠧  ⢿⠳⣄⣀⣀
+      ⢰⠃⡰⠃ ⢀⡟⠸⠄ ⡷   ⠈⠃⠈⠉⠛⠦
+           ⠸⠇   ⠃`.replaceAll(' ', '\u2800');
+  const treeLeaves = `                    ⢀⣠⣤⣾
+     ⣄⣀           ⢀⣴⠟⠝⣽⡿
+     ⣿⡙⡟⣶⣄       ⢠⢏⠣⠡⣚⢵⠇
+     ⣷⣍⡊⢡⢿⣧      ⡾⠘⢐⣛⢵⠞
+     ⢹⣭⣛⡃⢸⢸⡇     ⢃⣚⣩⠴⠋
+      ⢻⣝⣛⠃⢸⡿     ⠉⠉
+       ⠙⠿⣿⡇⠇`.replaceAll(' ', '\u2800');
   const palettes = { light: palettesFor('light'), dark: palettesFor('dark') };
   let paletteId = $derived($appearance.scheme === 'dark' ? $appearance.darkTheme : $appearance.lightTheme);
   let theme = $derived(palettes[$appearance.scheme].find(item => item.id === paletteId)?.name ?? paletteId);
@@ -111,65 +126,67 @@
 {#if shown}
   <section class="shade-home" aria-label="New chat">
     <div class="readout">
-      <pre class="peepal" aria-hidden="true">{peepal}</pre>
-      <section class="frame runtime">
-        <h2>runtime</h2>
-        <dl>
-          <div class="row">{@render key('profile')}<dd>{context.profile}</dd></div>
-          {#if slash > 0}
-            <div class="row">{@render key('provider')}<dd>{context.model.slice(0, slash)}</dd></div>
-          {/if}
-          <div class="row">
-            {@render key('model')}
-            <dd>{context.model.slice(slash + 1)} <span class="muted" class:auto-thinking={!level} title="Thinking level">· {thinking}</span></dd>
-          </div>
-        </dl>
-      </section>
-      <section class="frame workspace">
-        <h2>workspace</h2>
-        <dl>
-          <div class="row">
-            {@render key('theme')}
-            <dd>
-              {theme} <span class="muted">· {$appearance.scheme}</span>
-              {#if $shadePalette}
-                <span class="palette" aria-hidden="true">{#each ['fg', 'cyan', 'magenta', 'blue', 'yellow', 'green', 'red', 'accent'] as color}<i style:background={'var(--palette-' + color + ')'}></i>{/each}</span>
-              {/if}
-            </dd>
-          </div>
-          <div class="row">
-            {@render key('accent')}
-            <dd>
-              <i class="swatch" aria-hidden="true"></i>{accent === 'theme' ? 'Theme default' : accent}
-              {#if accentHex}<span class="muted">{accentHex}</span>{/if}
-            </dd>
-          </div>
-          <div class="row">{@render key('font')}<dd>{fonts[$preferences.font]}</dd></div>
-          <div class="row">{@render key('layout')}<dd>{$preferences.size} <span class="muted">· {$appearance.corners}</span></dd></div>
-          <div class="row">
-            {@render key('features')}
-            <dd>
-              <details ontoggle={event => {
-                if (event.currentTarget.open && hostRequest) void loadHost();
-              }}>
-                <summary aria-label="Enabled features">
-                  {context.uiExtensions?.length ?? '—'} interface <span class="muted">·</span>
-                  {typeof host === 'string' ? host : host.length + ' server'}
-                </summary>
-                <div class="inventory">
-                  <h3>Chat interface</h3>
-                  {@render inventory(context.uiExtensions ?? 'Couldn’t load list', interfaceFeatures)}
-                  <h3>Pipal server</h3>
-                  {@render inventory(host, serverFeatures)}
-                  {#if Array.isArray(host) && host.length}
-                    <p>Tool access depends on the chat profile and workspace.</p>
-                  {/if}
-                </div>
-              </details>
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <div class="peepal" aria-hidden="true"><span class="wood">{treeWood}</span><span class="leaves">{treeLeaves}</span></div>
+      <div class="status">
+        <section class="runtime">
+          <h2>runtime</h2>
+          <dl>
+            <div class="row">{@render key('profile')}<dd>{context.profile}</dd></div>
+            {#if slash > 0}
+              <div class="row">{@render key('provider')}<dd>{context.model.slice(0, slash)}</dd></div>
+            {/if}
+            <div class="row">
+              {@render key('model')}
+              <dd>{context.model.slice(slash + 1)} <span class="muted" class:auto-thinking={!level} title="Thinking level">· {thinking}</span></dd>
+            </div>
+          </dl>
+        </section>
+        <section class="workspace">
+          <h2>workspace</h2>
+          <dl>
+            <div class="row">
+              {@render key('theme')}
+              <dd>
+                {theme} <span class="muted">· {$appearance.scheme}</span>
+                {#if $shadePalette}
+                  <span class="palette" aria-hidden="true">{#each ['fg', 'cyan', 'magenta', 'blue', 'yellow', 'green', 'red', 'accent'] as color}<i style:background={'var(--palette-' + color + ')'}></i>{/each}</span>
+                {/if}
+              </dd>
+            </div>
+            <div class="row">
+              {@render key('accent')}
+              <dd>
+                <i class="swatch" aria-hidden="true"></i>{accent === 'theme' ? 'Theme default' : accent}
+                {#if accentHex}<span class="muted">{accentHex}</span>{/if}
+              </dd>
+            </div>
+            <div class="row">{@render key('font')}<dd>{fonts[$preferences.font]}</dd></div>
+            <div class="row">{@render key('layout')}<dd>{$preferences.size} <span class="muted">· {$appearance.corners}</span></dd></div>
+            <div class="row">
+              {@render key('features')}
+              <dd>
+                <details ontoggle={event => {
+                  if (event.currentTarget.open && hostRequest) void loadHost();
+                }}>
+                  <summary aria-label="Enabled features">
+                    {context.uiExtensions?.length ?? '—'} interface <span class="muted">·</span>
+                    {typeof host === 'string' ? host : host.length + ' server'}
+                  </summary>
+                  <div class="inventory">
+                    <h3>Chat interface</h3>
+                    {@render inventory(context.uiExtensions ?? 'Couldn’t load list', interfaceFeatures)}
+                    <h3>Pipal server</h3>
+                    {@render inventory(host, serverFeatures)}
+                    {#if Array.isArray(host) && host.length}
+                      <p>Tool access depends on the chat profile and workspace.</p>
+                    {/if}
+                  </div>
+                </details>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
     </div>
     <h1><span class="caret" aria-hidden="true">❯</span> What are we working on?<span class="cursor" aria-hidden="true"></span></h1>
   </section>
@@ -187,64 +204,60 @@
     font-family:var(--pipal-font-mono,monospace);
   }
   .readout {
-    position:relative;
     display:grid;
-    gap:1.15em;
-    width:min(48ch,100%);
-    margin-inline:auto;
+    grid-template-columns:auto minmax(0,48ch);
+    align-items:center;
+    justify-content:center;
+    gap:clamp(1.5rem,4cqi,2.5rem);
     font-size:var(--shade-ui,.8125rem);
     line-height:1.6;
   }
   .peepal {
-    position:absolute;
-    inset-inline-end:calc(100% + 1.5rem);
-    top:50%;
-    transform:translateY(-50%);
-    margin:0;
-    padding:0;
-    border:0;
-    background:transparent;
-    overflow:visible;
+    --wood:color-mix(in oklab,var(--palette-green) 45%,var(--pipal-foreground));
+    display:grid;
+    justify-self:center;
     white-space:pre;
     direction:ltr;
     user-select:none;
-    font:normal clamp(.48rem,calc(3cqi - .87rem),.58rem)/1 monospace;
-    color:var(--ink);
+    font:clamp(.6rem,1.75cqi,.72rem)/1.04 monospace;
+    color:var(--wood);
+    -webkit-text-stroke:.012em;
   }
-  .frame { min-width:0; }
-  .runtime { --tone:var(--palette-green,var(--ink)); }
-  .workspace { --tone:var(--palette-blue,var(--ink)); }
+  .peepal span { grid-area:1/1; }
+  .wood { mask-image:linear-gradient(#000 65%,rgb(0 0 0 / 70%)); }
+  .leaves { color:color-mix(in oklab,var(--wood) 80%,var(--pipal-background)); }
+  .status { display:grid; gap:1.1em; min-width:0; }
+  .runtime { --tone:var(--palette-green); }
+  .workspace { --tone:var(--palette-blue); }
+  .status section {
+    min-width:0;
+    --heading-ink:light-dark(oklch(from var(--tone) min(l, .45) c h), oklch(from var(--tone) max(l, .75) c h));
+  }
   h2 {
     display:flex;
     align-items:center;
     gap:1ch;
     margin:0 0 .25em;
-    color:var(--muted);
+    color:var(--heading-ink);
     font:inherit;
-    line-height:1;
+    font-weight:600;
   }
-  h2::before, h2::after, .frame::after {
+  h2::after {
     content:"";
-    height:.45em;
-    border-color:var(--line);
-    border-style:solid;
+    flex:1;
+    border-top:1px solid var(--line);
   }
-  h2::before, h2::after { flex:1; align-self:end; }
-  h2::before { border-width:1px 0 0 1px; }
-  h2::after { border-width:1px 1px 0 0; }
-  .frame::after { display:block; margin-top:.25em; border-width:0 1px 1px; }
   dl, dd { margin:0; }
-  .row { display:grid; grid-template-columns:13ch minmax(0,1fr); }
+  .row { display:grid; grid-template-columns:12ch minmax(0,1fr); }
   dt {
     white-space:nowrap;
-    font-weight:500;
-    color:light-dark(oklch(from var(--tone) min(l, .45) c h), oklch(from var(--tone) max(l, .75) c h));
+    color:var(--shade-subtle,var(--muted));
   }
-  .branch { white-space:pre; font-weight:400; }
-  .branch::before { content:"│ ├ "; }
+  .branch { white-space:pre; color:var(--heading-ink); }
+  .branch::before { content:"├─ "; }
   /* Pipal adds the thinking picker only for models with selectable reasoning levels. */
   :global(.work:not(:has([data-field="thinking"]))) .auto-thinking { display:none; }
-  .row:last-child .branch::before { content:"└ └ "; }
+  .row:last-child .branch::before { content:"└─ "; }
   dd { min-width:0; overflow-wrap:anywhere; }
   .muted, .inventory p { color:var(--shade-subtle,var(--muted)); }
   .palette { display:inline-flex; gap:.15em; margin-inline-start:.4ch; vertical-align:middle; }
@@ -283,7 +296,11 @@
     .cursor { animation:blink 1.15s step-end 3; }
     @keyframes blink { 50% { opacity:0; } }
   }
-  @container (max-width:45rem) {
-    .peepal { display:none; }
+  @container (max-width:35rem) {
+    .readout { grid-template-columns:minmax(0,48ch); row-gap:1rem; }
+    .peepal { font-size:.4rem; }
+    @media (max-height:46rem) {
+      .peepal { display:none; }
+    }
   }
 </style>
