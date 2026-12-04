@@ -98,6 +98,9 @@ export function highlight(src) {
 
 const safeUrl = (url) => /^(https?:\/\/|mailto:)/i.test(url);
 const anchor = (url, inner) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+// A code span ends at a whole run of as many backticks as opened it.
+const CODE_SPAN = /(?<!`)(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)/g;
+const TABLE_TOKEN = new RegExp(CODE_SPAN.source + String.raw`|\\[\\|]|\|`, "g");
 
 // Finished HTML waits in numbered slots, out of reach of later passes. A link's
 // label can hold a code slot, so slots are restored recursively. Its URL never
@@ -106,7 +109,11 @@ function inlineHtml(raw) {
   const slots = [];
   const keep = (htmlText) => `\u0001${slots.push(htmlText) - 1}\u0002`;
   let s = String(raw).replace(/[\u0001\u0002]/g, "");
-  s = s.replace(/`([^`\n]+)`/g, (_, code) => keep(`<code>${esc(code)}</code>`));
+  s = s.replace(CODE_SPAN, (_, ticks, code) => {
+    // codeSpan pads longer delimiters so literal backticks stay inside.
+    if (ticks.length > 1 && code.startsWith(" ") && code.endsWith(" ") && code.trim()) code = code.slice(1, -1);
+    return keep(`<code>${esc(code)}</code>`);
+  });
 
   function render(text) {
     // Images are not fetched: a preview should not load anything by itself.
@@ -167,6 +174,48 @@ function list(lines, i, base) {
   return [out, i];
 }
 
+function blockBoundary(line) {
+  return BLANK.test(line) || OPEN_FENCE.test(line) || HEADING.test(line) ||
+    RULE.test(line) || /^\s*>/.test(line) || ITEM.test(line);
+}
+
+function tableCells(line) {
+  const row = line.trim();
+  const cells = [];
+  let start = 0;
+  // Skip code spans and backslash escapes before looking for the next separator.
+  for (const token of row.matchAll(TABLE_TOKEN)) {
+    if (token[0] !== "|") continue;
+    if (token.index > 0) cells.push(row.slice(start, token.index));
+    start = token.index + 1;
+  }
+  if (start < row.length) cells.push(row.slice(start));
+  return cells.map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+
+function tableHead(lines, i) {
+  const divider = lines[i + 1];
+  if (!divider || !/[|:]/.test(divider)) return null; // Plain dashes already mark a rule.
+  const marks = tableCells(divider);
+  if (!marks.length || marks.some((mark) => !/^:?-+:?$/.test(mark))) return null;
+  const cells = tableCells(lines[i]);
+  return cells.length === marks.length ? { cells, marks } : null;
+}
+
+function table(lines, i, head) {
+  const attrs = head.marks.map((mark) => {
+    if (mark.startsWith(":")) return mark.endsWith(":") ? ' align="center"' : ' align="left"';
+    return mark.endsWith(":") ? ' align="right"' : "";
+  });
+  const row = (tag, cells) => "<tr>" + attrs.map((attr, column) =>
+    `<${tag}${attr}>${inlineHtml(cells[column] ?? "")}</${tag}>`).join("") + "</tr>";
+  const body = [];
+  i += 2;
+  while (i < lines.length && !blockBoundary(lines[i])) body.push(row("td", tableCells(lines[i++])));
+  const tbody = body.length ? `<tbody>${body.join("")}</tbody>` : "";
+  return [`<table><thead>${row("th", head.cells)}</thead>${tbody}</table>`, i];
+}
+
 function blocks(lines, base) {
   const out = [];
   let i = 0;
@@ -214,9 +263,15 @@ function blocks(lines, base) {
       i = next;
       continue;
     }
-    const para = [];
-    while (i < lines.length && !BLANK.test(lines[i]) && !OPEN_FENCE.test(lines[i]) && !HEADING.test(lines[i]) &&
-      !RULE.test(lines[i]) && !/^\s*>/.test(lines[i]) && !ITEM.test(lines[i])) para.push(lines[i++]);
+    const head = tableHead(lines, i);
+    if (head) {
+      const [tableHtml, next] = table(lines, i, head);
+      out.push(tableHtml);
+      i = next;
+      continue;
+    }
+    const para = [lines[i++]];
+    while (i < lines.length && !blockBoundary(lines[i]) && !tableHead(lines, i)) para.push(lines[i++]);
     out.push(`<p>${para.map((l) => inlineHtml(l.trim())).join("<br>")}</p>`);
   }
   return out.join("");

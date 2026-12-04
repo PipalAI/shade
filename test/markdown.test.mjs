@@ -41,11 +41,55 @@ test('keeps aligned table columns when capturing all or part of a table', () => 
   const values = ['1', '2|3', '4', '5'].map((value, i) =>
     element('td', [value], { align: ['left', 'center', 'right'][i] }));
   const table = element('table', [element('tr', headers), element('tr', values)]);
-  assert.equal(toMarkdown(table),
+  const markdown = toMarkdown(table);
+  assert.equal(markdown,
     '| Left | Center | Right | Default |\n| :--- | :---: | ---: | --- |\n| 1 | 2\\|3 | 4 | 5 |');
+  assert.equal(renderMarkdown(markdown),
+    '<table><thead><tr><th align="left">Left</th><th align="center">Center</th><th align="right">Right</th><th>Default</th></tr></thead>' +
+    '<tbody><tr><td align="left">1</td><td align="center">2|3</td><td align="right">4</td><td>5</td></tr></tbody></table>');
   const omitted = new Set([headers[0], headers[1], values[2], values[3]]);
   assert.equal(toMarkdown(table, { skip: node => omitted.has(node) }),
     '|  |  | Right | Default |\n| :--- | :---: | ---: | --- |\n| 1 | 2\\|3 |  |  |');
+});
+
+test('renders safe inline Markdown in header and body cells', () => {
+  const markdown = '**Name** | _Info_\n--- | ---\n' +
+    '[`run`](https://example.com) | `<x>|y`\n<img src=x onerror=alert(1)> | [x](javascript:alert(1))';
+  assert.equal(renderMarkdown(markdown),
+    '<table><thead><tr><th><strong>Name</strong></th><th><em>Info</em></th></tr></thead><tbody>' +
+    '<tr><td><a href="https://example.com" target="_blank" rel="noopener noreferrer"><code>run</code></a></td><td><code>&lt;x&gt;|y</code></td></tr>' +
+    '<tr><td>&lt;img src=x onerror=alert(1)&gt;</td><td>[x](javascript:alert(1))</td></tr></tbody></table>');
+});
+
+test('keeps escaped and code-span pipes inside a cell, including at row edges', () => {
+  assert.equal(renderMarkdown('\\|Head | `a|b`\n| --- | --- |\n`x\\|y` | tail\\|\n`` x`|y `` | done'),
+    '<table><thead><tr><th>|Head</th><th><code>a|b</code></th></tr></thead>' +
+    '<tbody><tr><td><code>x|y</code></td><td>tail|</td></tr><tr><td><code>x`|y</code></td><td>done</td></tr></tbody></table>');
+});
+
+test('pads short rows and drops cells past the header width', () => {
+  assert.equal(renderMarkdown('| Item | Count\n--- | ---: |\nApples\n| Pears | 2 | extra |'),
+    '<table><thead><tr><th>Item</th><th align="right">Count</th></tr></thead><tbody>' +
+    '<tr><td>Apples</td><td align="right"></td></tr><tr><td>Pears</td><td align="right">2</td></tr></tbody></table>');
+});
+
+test('requires a valid delimiter for every header cell', () => {
+  for (const next of ['plain text', '| --- |', '--- | :', '--- | ---x']) {
+    assert.equal(renderMarkdown('a | b\n' + next), '<p>a | b<br>' + next + '</p>');
+  }
+  assert.equal(renderMarkdown('title\n---'), '<p>title</p><hr>');
+});
+
+test('starts a header-only table after prose inside a blockquote', () => {
+  assert.equal(renderMarkdown('> Intro\n> A | B\n> :- | -:'),
+    '<blockquote><p>Intro</p><table><thead><tr><th align="left">A</th><th align="right">B</th></tr></thead></table></blockquote>');
+});
+
+test('keeps fenced tables literal and task line numbers after a table', () => {
+  const markdown = '~~~\nA | B\n--- | ---\n~~~\n| A |\n| --- |\n| 1 |\n- [ ] review A | B';
+  assert.equal(renderMarkdown(markdown),
+    '<pre><code>A | B\n--- | ---</code></pre><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>' +
+    '<ul><li class="task-list-item"><input type="checkbox" data-line="7"> review A | B</li></ul>');
 });
 
 test('renders code and emphasis inside preview link labels', () => {

@@ -96,6 +96,13 @@
   .preview :global(pre) { padding:1rem 1.1rem; border:1px solid var(--line); background:var(--sidebar);
     font-size:var(--shade-code,.8125rem); line-height:1.65; overflow:auto; }
   .preview :global(:not(pre) > code) { padding:.08em .3em; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--note-toolbar); font-size:.92em; }
+  .preview :global(table) { display:block; overflow-x:auto; overflow-wrap:normal; border-collapse:collapse;
+    margin-block:clamp(.875rem,2vw,1.25rem); font-size:var(--shade-code,.8125rem); }
+  .preview :global(:is(th,td)) { border-bottom:1px solid var(--line); padding:.55rem clamp(.6rem,1.5vw,.9rem); vertical-align:top; line-height:1.5; }
+  .preview :global(:is(th,td):where(:not([align]))) { text-align:start; }
+  .preview :global(thead th) { border-top:1px solid var(--line); background:var(--note-toolbar); }
+  .preview :global(tr > :first-child) { border-inline-start:1px solid var(--line); }
+  .preview :global(tr > :last-child) { border-inline-end:1px solid var(--line); }
   .preview :global(a) { color:var(--note-accent-ink); text-underline-offset:.2em; }
   .preview :global(ul),.preview :global(ol) { margin:.6em 0 .9em; padding-inline-start:1.6rem; }
   .preview :global(li) { margin:.35em 0; }
