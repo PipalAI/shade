@@ -18,7 +18,7 @@ Click the **Notes** icon immediately to the left of **Appearance** in the header
 
 Pipal installs `@pipalai/shade` from Git.
 
-Use Node 26.13.1 or newer in the 26.x series and Pipal’s pnpm installation. The tested Pipal Core revision is `2ce2773`.
+Use Node 26.13.1 or newer in the 26.x series and Pipal’s pnpm installation. The tested Pipal Core revision is `1ce22b2`.
 
 From the Pipal root, inspect the Shade revision and enable it. The commands below assume sibling checkouts named `pipal` and `shade`.
 

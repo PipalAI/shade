@@ -70,6 +70,7 @@
   ]);
 
   function featureLabel(id: string, labels: ReadonlyMap<string, string>) {
+    if (labels === serverFeatures && id.startsWith('mcp.')) return 'Use ' + id.slice(4) + ' MCP tools';
     const words = id.replace(/[._/-]+/g, ' ').trim() || id;
     return labels.get(id) ?? words.charAt(0).toUpperCase() + words.slice(1);
   }
